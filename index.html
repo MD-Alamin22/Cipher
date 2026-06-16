@@ -1,0 +1,649 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Crypto Toolset: Multi-Cipher Platform</title>
+    <style>
+        :root {
+            --primary: #4f46e5;
+            --primary-hover: #4338ca;
+            --bg: #f8fafc;
+            --card-bg: #ffffff;
+            --text: #1e293b;
+            --border: #e2e8f0;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        .container {
+            background: var(--card-bg);
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+            width: 100%;
+            max-width: 650px;
+        }
+
+        h1 {
+            text-align: center;
+            margin-top: 0;
+            color: var(--primary);
+            margin-bottom: 5px;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #64748b;
+            margin-top: 0;
+            margin-bottom: 25px;
+            font-size: 0.95rem;
+        }
+
+        /* Tabs Configuration */
+        .tabs {
+            display: flex;
+            gap: 5px;
+            margin-bottom: 25px;
+            border-bottom: 2px solid var(--border);
+            padding-bottom: 10px;
+            overflow-x: auto;
+        }
+
+        .tab-btn {
+            background: none;
+            border: none;
+            padding: 10px 15px;
+            font-size: 0.95rem;
+            font-weight: 600;
+            color: #64748b;
+            cursor: pointer;
+            border-radius: 6px;
+            transition: all 0.2s;
+            white-space: nowrap;
+        }
+
+        .tab-btn.active {
+            background-color: #e0e7ff;
+            color: var(--primary);
+        }
+
+        .input-group {
+            margin-bottom: 15px;
+        }
+
+        .key-container {
+            display: flex;
+            gap: 10px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: 600;
+            font-size: 0.9rem;
+        }
+
+        input[type="text"], input[type="number"], textarea {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            box-sizing: border-box;
+            font-size: 1rem;
+        }
+
+        textarea {
+            resize: vertical;
+            height: 80px;
+        }
+
+        .btn-gen {
+            background: #64748b;
+            color: white;
+            white-space: nowrap;
+            padding: 0 15px;
+            font-size: 0.9rem;
+            border-radius: 6px;
+            border: none;
+            cursor: pointer;
+            font-weight: 600;
+        }
+        .btn-gen:hover { background: #475569; }
+
+        /* Hill Cipher Matrix Fields Layout */
+        .matrix-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 80px);
+            grid-gap: 10px;
+            margin-bottom: 10px;
+        }
+        .matrix-grid input {
+            text-align: center;
+            font-weight: bold;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            margin-top: 20px;
+        }
+
+        button {
+            padding: 12px;
+            border: none;
+            border-radius: 6px;
+            font-size: 1rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .btn-encrypt { flex: 1; background-color: var(--primary); color: white; }
+        .btn-encrypt:hover { background-color: var(--primary-hover); }
+
+        .btn-decrypt { flex: 1; background-color: #10b981; color: white; }
+        .btn-decrypt:hover { background-color: #059669; }
+
+        .cipher-section { display: none; }
+        .cipher-section.active { display: block; }
+
+        /* Playfair Grid Design */
+        .grid-container {
+            margin: 20px 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(5, 45px);
+            grid-gap: 5px;
+            margin-top: 10px;
+        }
+
+        .grid-cell {
+            width: 45px;
+            height: 45px;
+            background: #f1f5f9;
+            border: 1px solid var(--border);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-weight: bold;
+            border-radius: 4px;
+            text-transform: uppercase;
+        }
+
+        .result-box {
+            background: #f1f5f9;
+            padding: 15px;
+            border-radius: 6px;
+            border-left: 4px solid var(--primary);
+            word-break: break-all;
+            min-height: 24px;
+            font-family: monospace;
+            font-size: 1.1rem;
+        }
+
+        .info-mapping {
+            background: #f8fafc;
+            border: 1px dashed var(--border);
+            padding: 10px;
+            border-radius: 6px;
+            font-family: monospace;
+            font-size: 0.9rem;
+            margin-top: 10px;
+            overflow-x: auto;
+            white-space: nowrap;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>Crypto Toolset</h1>
+    <p class="subtitle">Classic Cryptography Demonstration</p>
+    
+    <div class="tabs">
+        <button class="tab-btn active" onclick="switchCipher('playfair')">Playfair</button>
+        <button class="tab-btn" onclick="switchCipher('monoalphabetic')">Monoalphabetic</button>
+        <button class="tab-btn" onclick="switchCipher('caesar')">Caesar</button>
+        <button class="tab-btn" onclick="switchCipher('otp')">One-Time Pad</button>
+        <button class="tab-btn" onclick="switchCipher('hill')">Hill Cipher</button>
+    </div>
+
+    <div class="input-group">
+        <label for="text">Message</label>
+        <textarea id="text" oninput="autoMatchOTPKeyLength()" placeholder="Enter your message here...">HELLO WORLD</textarea>
+    </div>
+
+    <div id="playfairSection" class="cipher-section active">
+        <div class="input-group">
+            <label for="playfairKey">Playfair Secret Key (I/J merged)</label>
+            <input type="text" id="playfairKey" value="KEYWORD" placeholder="e.g., SECRETKEY">
+        </div>
+        <div class="grid-container">
+            <label>5x5 Key Matrix Visualizer</label>
+            <div class="grid" id="cipherGrid"></div>
+        </div>
+    </div>
+
+    <div id="monoSection" class="cipher-section">
+        <div class="input-group">
+            <label for="monoKey">Substitution Key (Must be 26 unique letters)</label>
+            <div class="key-container">
+                <input type="text" id="monoKey" value="XYZABCDEFGHIJKLMNOPQRSTUVW" maxlength="26" placeholder="26-letter scrambled alphabet...">
+                <button class="btn-gen" onclick="generateRandomMonoKey()">Randomize</button>
+            </div>
+            <small style="color: #64748b; font-size: 0.8rem; margin-top: 4px; display:block;">Maps standard A-Z straight to these custom indices.</small>
+        </div>
+    </div>
+
+    <div id="caesarSection" class="cipher-section">
+        <div class="input-group">
+            <label for="caesarShift">Shift Value (0 - 25)</label>
+            <input type="number" id="caesarShift" value="3" min="0" max="25" oninput="updateCaesarMapping()">
+            <div class="info-mapping" id="caesarMapping">
+                A → D | B → E | C → F ...
+            </div>
+        </div>
+    </div>
+
+    <div id="otpSection" class="cipher-section">
+        <div class="input-group">
+            <label for="otpKey">One-Time Pad Key (Must match or exceed message length)</label>
+            <div class="key-container">
+                <input type="text" id="otpKey" value="NCBTZWRXQOP" placeholder="Random key stream...">
+                <button class="btn-gen" onclick="generateOTPKey()">Generate Random Key</button>
+            </div>
+            <div class="info-mapping" id="otpStatus">
+                Key length: 11 | Message alphabetic characters: 10
+            </div>
+        </div>
+    </div>
+
+    <div id="hillSection" class="cipher-section">
+        <div class="input-group">
+            <label>2x2 Invertible Key Matrix</label>
+            <div class="matrix-grid">
+                <input type="number" id="h00" value="3" oninput="validateHillMatrix()">
+                <input type="number" id="h01" value="3" oninput="validateHillMatrix()">
+                <input type="number" id="h10" value="2" oninput="validateHillMatrix()">
+                <input type="number" id="h11" value="5" oninput="validateHillMatrix()">
+            </div>
+            <div class="info-mapping" id="hillStatus">
+                Determinant: 9 (Valid Matrix Index)
+            </div>
+        </div>
+    </div>
+
+    <div class="button-group">
+        <button class="btn-encrypt" onclick="process(true)">Encrypt</button>
+        <button class="btn-decrypt" onclick="process(false)">Decrypt</button>
+    </div>
+
+    <div class="input-group">
+        <label>Result Output</label>
+        <div class="result-box" id="result">---</div>
+    </div>
+</div>
+
+<script>
+    let currentCipher = 'playfair';
+    const ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+
+    // Tab switcher logic
+    function switchCipher(cipherType) {
+        currentCipher = cipherType;
+        document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+        document.querySelectorAll('.cipher-section').forEach(sec => sec.classList.remove('active'));
+        
+        if(cipherType === 'playfair') {
+            document.querySelectorAll('.tab-btn')[0].classList.add('active');
+            document.getElementById('playfairSection').classList.add('active');
+        } else if(cipherType === 'monoalphabetic') {
+            document.querySelectorAll('.tab-btn')[1].classList.add('active');
+            document.getElementById('monoSection').classList.add('active');
+        } else if(cipherType === 'caesar') {
+            document.querySelectorAll('.tab-btn')[2].classList.add('active');
+            document.getElementById('caesarSection').classList.add('active');
+            updateCaesarMapping();
+        } else if(cipherType === 'otp') {
+            document.querySelectorAll('.tab-btn')[3].classList.add('active');
+            document.getElementById('otpSection').classList.add('active');
+            autoMatchOTPKeyLength();
+        } else {
+            document.querySelectorAll('.tab-btn')[4].classList.add('active');
+            document.getElementById('hillSection').classList.add('active');
+            validateHillMatrix();
+        }
+        process(true); 
+    }
+
+    /* ==========================================================================
+       HILL CIPHER LOGIC
+       ========================================================================== */
+    function getModularInverse(a, m) {
+        a = ((a % m) + m) % m;
+        for (let x = 1; x < m; x++) {
+            if ((a * x) % m === 1) return x;
+        }
+        return -1;
+    }
+
+    // Explicit math matrix formula tracking
+    function getHillMatrixValues() {
+        return [
+            [parseInt(document.getElementById("h00").value) || 0, parseInt(document.getElementById("h01").value) || 0],
+            [parseInt(document.getElementById("h10").value) || 0, parseInt(document.getElementById("h11").value) || 0]
+        ];
+    }
+
+    function validateHillMatrix() {
+        if (currentCipher !== 'hill') return true;
+        const m = getHillMatrixValues();
+        let det = (m[0][0] * m[1][1] - m[0][1] * m[1][0]);
+        let detMod26 = ((det % 26) + 26) % 26;
+        let inv = getModularInverse(detMod26, 26);
+        
+        const statusDiv = document.getElementById("hillStatus");
+        if (inv === -1) {
+            statusDiv.innerHTML = `<span style="color: #ef4444;">⚠️ Invalid Matrix (Det mod 26 = ${detMod26}). Determinant must be coprime with 26 (not even, not multiple of 13) to allow decryption!</span>`;
+            return false;
+        } else {
+            statusDiv.innerHTML = `Determinant: ${det} (mod 26 = ${detMod26}) | Matrix is fully Invertible and Valid.`;
+            return true;
+        }
+    }
+
+    function hillCipher(text, encrypt = true) {
+        if (!validateHillMatrix()) {
+            alert("Matrix is non-invertible mod 26. Decryption is mathematically impossible with these parameters.");
+            return "INVALID KEY MATRIX";
+        }
+
+        let m = getHillMatrixValues();
+        if (!encrypt) {
+            let det = (m[0][0] * m[1][1] - m[0][1] * m[1][0]);
+            let invDet = getModularInverse(det, 26);
+            
+            let adj00 = ((m[1][1] % 26) + 26) % 26;
+            let adj01 = ((-m[0][1] % 26) + 26) % 26;
+            let adj10 = ((-m[1][0] % 26) + 26) % 26;
+            let adj11 = ((m[0][0] % 26) + 26) % 26;
+
+            m = [
+                [(adj00 * invDet) % 26, (adj01 * invDet) % 26],
+                [(adj10 * invDet) % 26, (adj11 * invDet) % 26]
+            ];
+        }
+
+        let cleanText = text.toUpperCase().replace(/[^A-Z]/g, "");
+        if (cleanText.length % 2 !== 0) {
+            cleanText += "X";
+        }
+
+        let result = "";
+        for (let i = 0; i < cleanText.length; i += 2) {
+            let v0 = ALPHABET.indexOf(cleanText[i]);
+            let v1 = ALPHABET.indexOf(cleanText[i+1]);
+
+            let r0 = (m[0][0] * v0 + m[0][1] * v1) % 26;
+            let r1 = (m[1][0] * v0 + m[1][1] * v1) % 26;
+
+            result += ALPHABET[r0] + ALPHABET[r1];
+        }
+        return result;
+    }
+
+    /* ==========================================================================
+       ONE-TIME PAD (OTP) LOGIC
+       ========================================================================= */
+    function generateOTPKey() {
+        const text = document.getElementById("text").value.toUpperCase().replace(/[^A-Z]/g, "");
+        let keyLength = text.length > 0 ? text.length : 10; 
+        let randomKey = "";
+        for (let i = 0; i < keyLength; i++) {
+            randomKey += ALPHABET[Math.floor(Math.random() * 26)];
+        }
+        document.getElementById("otpKey").value = randomKey;
+        autoMatchOTPKeyLength();
+        process(true);
+    }
+
+    function autoMatchOTPKeyLength() {
+        if(currentCipher !== 'otp') return;
+        const textClean = document.getElementById("text").value.toUpperCase().replace(/[^A-Z]/g, "");
+        const keyClean = document.getElementById("otpKey").value.toUpperCase().replace(/[^A-Z]/g, "");
+        const statusDiv = document.getElementById("otpStatus");
+        if(keyClean.length < textClean.length) {
+            statusDiv.innerHTML = `<span style="color: #ef4444;">⚠️ Warning: Key (${keyClean.length}) is shorter than message (${textClean.length}). Encrypting will truncate your output.</span>`;
+        } else {
+            statusDiv.innerHTML = `Key length: ${keyClean.length} | Message letters: ${textClean.length} (Valid Setup)`;
+        }
+    }
+
+    function oneTimePadCipher(text, key, encrypt = true) {
+        key = key.toUpperCase().replace(/[^A-Z]/g, "");
+        text = text.toUpperCase();
+        let cleanText = text.replace(/[^A-Z]/g, "");
+        if (key.length < cleanText.length && encrypt) {
+            alert("Error: One-Time Pad key must be equal or longer than the text size!");
+            return "KEY TOO SHORT";
+        }
+
+        let result = "";
+        let keyIndex = 0;
+
+        for (let char of text) {
+            let textIdx = ALPHABET.indexOf(char);
+            if (textIdx !== -1) {
+                let keyIdx = ALPHABET.indexOf(key[keyIndex]);
+                if(keyIdx === -1) { result += char; continue; } 
+
+                let newIndex = encrypt ? (textIdx + keyIdx) % 26 : (textIdx - keyIdx) % 26;
+                if (newIndex < 0) newIndex += 26;
+                
+                result += ALPHABET[newIndex];
+                keyIndex++;
+            } else {
+                result += char;
+            }
+        }
+        return result;
+    }
+
+    /* ==========================================================================
+       CAESAR CIPHER LOGIC
+       ========================================================================== */
+    function updateCaesarMapping() {
+        let shift = parseInt(document.getElementById("caesarShift").value) || 0;
+        shift = ((shift % 26) + 26) % 26;
+        let mapStr = "<strong>Mapping:</strong><br>";
+        for (let i = 0; i < 6; i++) {
+            let targetIdx = (i + shift) % 26;
+            mapStr += `${ALPHABET[i]} → ${ALPHABET[targetIdx]} &nbsp;&nbsp;|&nbsp;&nbsp; `;
+        }
+        mapStr += "...";
+        document.getElementById("caesarMapping").innerHTML = mapStr;
+    }
+
+    function caesarCipher(text, shift, encrypt = true) {
+        shift = parseInt(shift) || 0;
+        if (!encrypt) shift = -shift;
+        text = text.toUpperCase();
+        let result = "";
+
+        for (let char of text) {
+            let index = ALPHABET.indexOf(char);
+            if (index !== -1) {
+                let newIndex = (index + shift) % 26;
+                if (newIndex < 0) newIndex += 26;
+                result += ALPHABET[newIndex];
+            } else {
+                result += char;
+            }
+        }
+        return result;
+    }
+
+    /* ==========================================================================
+       MONOALPHABETIC CIPHER LOGIC
+       ========================================================================== */
+    function generateRandomMonoKey() {
+        let arr = ALPHABET.split('');
+        for (let i = arr.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [arr[i], arr[j]] = [arr[j], arr[i]];
+        }
+        document.getElementById('monoKey').value = arr.join('');
+        process(true);
+    }
+
+    function monoalphabeticCipher(text, key, encrypt = true) {
+        key = key.toUpperCase().replace(/[^A-Z]/g, "");
+        if (key.length !== 26) { alert("Monoalphabetic key must be exactly 26 letters."); return "INVALID KEY"; }
+        text = text.toUpperCase();
+        let result = "";
+
+        for (let char of text) {
+            let index = encrypt ? ALPHABET.indexOf(char) : key.indexOf(char);
+            if (index !== -1) {
+                result += encrypt ? key[index] : ALPHABET[index];
+            } else {
+                result += char;
+            }
+        }
+        return result;
+    }
+
+    /* ==========================================================================
+       PLAYFAIR CIPHER LOGIC
+       ========================================================================== */
+    function generateMatrix(key) {
+        key = key.toUpperCase().replace(/J/g, "I").replace(/[^A-Z]/g, "");
+        let alphabetNoJ = "ABCDEFGHIKLMNOPQRSTUVWXYZ";
+        let combined = key + alphabetNoJ;
+        let uniqueChars = [];
+        for (let char of combined) {
+            if (!uniqueChars.includes(char)) uniqueChars.push(char);
+        }
+        let matrix = [];
+        for (let i = 0; i < 5; i++) matrix.push(uniqueChars.slice(i * 5, i * 5 + 5));
+        return matrix;
+    }
+
+    function displayGrid(matrix) {
+        const gridElement = document.getElementById("cipherGrid");
+        gridElement.innerHTML = "";
+        matrix.flat().forEach(char => {
+            const cell = document.createElement("div");
+            cell.className = "grid-cell";
+            cell.innerText = char === "I" ? "I/J" : char;
+            gridElement.appendChild(cell);
+        });
+    }
+
+    function findPosition(matrix, char) {
+        if (char === 'J') char = 'I';
+        for (let row = 0; row < 5; row++) {
+            for (let col = 0; col < 5; col++) {
+                if (matrix[row][col] === char) return { row, col };
+            }
+        }
+        return null;
+    }
+
+    function prepareText(text) {
+        text = text.toUpperCase().replace(/J/g, "I").replace(/[^A-Z]/g, "");
+        let prepared = "";
+        for (let i = 0; i < text.length; i++) {
+            prepared += text[i];
+            if (i < text.length - 1 && text[i] === text[i+1]) prepared += "X";
+        }
+        if (prepared.length % 2 !== 0) prepared += "X";
+        return prepared.match(/.{1,2}/g) || [];
+    }
+
+    function playfairCipher(text, key, encrypt = true) {
+        const matrix = generateMatrix(key);
+        displayGrid(matrix);
+        let digraphs = encrypt ? prepareText(text) : (text.toUpperCase().replace(/J/g, "I").replace(/[^A-Z]/g, "").match(/.{1,2}/g) || []);
+        const shift = encrypt ? 1 : 4; 
+        let result = "";
+
+        digraphs.forEach(pair => {
+            if (pair.length < 2) return;
+            let a = findPosition(matrix, pair[0]);
+            let b = findPosition(matrix, pair[1]);
+            if (!a || !b) return;
+
+            if (a.row === b.row) {
+                result += matrix[a.row][(a.col + shift) % 5];
+                result += matrix[b.row][(b.col + shift) % 5];
+            } else if (a.col === b.col) {
+                result += matrix[(a.row + shift) % 5][a.col];
+                result += matrix[(b.row + shift) % 5][b.col];
+            } else {
+                result += matrix[a.row][b.col];
+                result += matrix[b.row][a.col];
+            }
+        });
+        return result;
+    }
+
+    /* ==========================================================================
+       CONTROLLER PIPELINE
+       ========================================================================== */
+    function process(isEncrypt) {
+        const text = document.getElementById("text").value;
+        let output = "";
+
+        if (currentCipher === 'playfair') {
+            const key = document.getElementById("playfairKey").value;
+            if(!key) { alert("Please enter a Playfair key!"); return; }
+            output = playfairCipher(text, key, isEncrypt);
+
+            if (!isEncrypt) {
+                let cleanOutput = "";
+                for (let i = 0; i < output.length; i++) {
+                    if (output[i] === 'X' && i > 0 && i < output.length - 1 && output[i-1] === output[i+1]) continue;
+                    cleanOutput += output[i];
+                }
+                if (cleanOutput.endsWith('X')) cleanOutput = cleanOutput.slice(0, -1);
+                output = cleanOutput;
+            }
+        } else if (currentCipher === 'monoalphabetic') {
+            output = monoalphabeticCipher(text, document.getElementById("monoKey").value, isEncrypt);
+        } else if (currentCipher === 'caesar') {
+            output = caesarCipher(text, document.getElementById("caesarShift").value, isEncrypt);
+        } else if (currentCipher === 'otp') {
+            output = oneTimePadCipher(text, document.getElementById("otpKey").value, isEncrypt);
+        } else {
+            output = hillCipher(text, isEncrypt);
+        }
+
+        document.getElementById("result").innerText = output;
+    }
+
+    // Run setup on load
+    const initialMatrix = generateMatrix(document.getElementById("playfairKey").value);
+    displayGrid(initialMatrix);
+    process(true);
+</script>
+
+</body>
+</html>
